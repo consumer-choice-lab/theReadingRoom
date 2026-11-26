@@ -224,3 +224,27 @@ pre.debug{text-align:left;background:var(--chip);padding:12px;border-radius:8px;
   #doneBtn .long{display:none}
   .brand{font-size:1.05rem;white-space:nowrap}
 }
+
+/* ---------- Study 2 ---------- */
+.card-info{display:flex;flex-direction:column;gap:8px;flex:1}
+.budget-left{display:flex;justify-content:space-between;align-items:baseline;background:var(--chip);border-radius:8px;padding:10px 14px;margin:0 0 14px}
+.budget-left strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.card-due{display:flex;align-items:center;gap:16px;margin-top:10px}
+.card-due .cc{width:64px;height:auto;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
+.card-due .amt{font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.card-due .rel{color:var(--muted)}
+.timeline{margin-top:4px}
+.blurb{display:grid;grid-template-columns:160px 1fr;gap:24px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px clamp(16px,4vw,32px);max-width:860px;font-size:1.02rem;line-height:1.65}
+.blurb-cover img{width:100%;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.15);display:block}
+.blurb h2{font-family:var(--serif);margin:0 0 2px;line-height:1.2}
+.blurb .by{color:var(--muted);margin:0 0 12px}
+@media (max-width:560px){.blurb{grid-template-columns:1fr}.blurb-cover{max-width:140px}}
+
+#doneBtn{display:inline-block}
+
+/* chosen.html: reveal of the Phase 1 books */
+.chosen{max-width:960px;margin:0 auto}
+.chosen h1{font-family:var(--serif);margin:4px 0 4px}
+.chosen-sub{color:var(--muted);margin:0 0 18px}
+.chosen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,170px));gap:18px}
+@media (max-width:560px){.chosen-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

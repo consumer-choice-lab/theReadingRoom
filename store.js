@@ -3,10 +3,14 @@
      pid     participant ID (e.g. Prolific PID)           required in the live study
      rid     Qualtrics ResponseID                          optional, echoed back
      ret     return URL (redirect mode only)               optional
-     budget  endowment in cents                            optional, default from config.js
+     budget  endowment in pence                            optional, default from config.js
    Output (sent to Qualtrics, all strings):
-     bs_pid, bs_rid, bs_items, bs_n, bs_total_p, bs_left_p, bs_budget_p (amounts in cents),
-     bs_order, bs_views, bs_secs, bs_log
+     bs_pid, bs_rid, bs_items, bs_n, bs_total_p, bs_left_p, bs_budget_p (amounts in pence),
+     bs_order, bs_views, bs_secs, bs_log,
+     bs_titles   chosen titles in basket order, separated by " | "
+     bs_list_html  the chosen books as an HTML list (title, author, price) to pipe into a Qualtrics question
+     bs_b1_id, bs_b1_title, bs_b1_author, bs_b1_cover ... bs_b10_*   one set per basket slot, in basket order,
+                 for per-book questions in Qualtrics. Empty slots are "". cover is a full https:// address.
 */
 window.startApp = function () {
   "use strict";
@@ -18,10 +22,10 @@ window.startApp = function () {
   var RID = (qs.get("rid") || "").slice(0, 64);
   var RET = safeReturn(qs.get("ret"));
   var BUDGET = parseInt(qs.get("budget"), 10);
-  if (!(BUDGET > 0)) BUDGET = CFG.budgetCents;
+  if (!(BUDGET > 0)) BUDGET = CFG.budgetPence;
   var IN_FRAME = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   // One saved state per survey response: a new Qualtrics response (new ResponseID) starts a fresh store.
-  var KEY = "readingroom_" + PID + (RID ? "_" + RID : "");
+  var KEY = "readingroom2_" + PID + (RID ? "_" + RID : "");
 
   document.title = CFG.storeName;
   document.getElementById("brand").textContent = CFG.storeName;
@@ -39,7 +43,7 @@ window.startApp = function () {
   function log(code, id) { state.events.push(secs() + "," + code + (id ? "," + id : "")); save(); }
 
   /* ---------- helpers ---------- */
-  function usd(c) { return (CFG.currency || "$") + (c / 100).toFixed(2); } // amounts are in cents
+  function gbp(p) { return (CFG.currency || "£") + (p / 100).toFixed(2); } // amounts are in pence
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function total() { return state.basket.reduce(function (s, id) { return s + BY_ID[id].price; }, 0); }
   function left() { return BUDGET - total(); }
@@ -63,7 +67,7 @@ window.startApp = function () {
   function orderSeed() {
     if (qs.get("pid")) return "p:" + PID;
     if (RID) return "r:" + RID;
-    var k = "readingroom_seed", s = null;
+    var k = "readingroom2_seed", s = null;
     try { s = sessionStorage.getItem(k); } catch (e) {}
     if (!s) { s = "x:" + Math.random().toString(36).slice(2) + Date.now().toString(36); try { sessionStorage.setItem(k, s); } catch (e) {} }
     return s;
@@ -103,7 +107,7 @@ window.startApp = function () {
   var app = document.getElementById("app");
 
   function header() {
-    document.getElementById("left").textContent = usd(left());
+    document.getElementById("left").textContent = gbp(left());
     document.getElementById("count").textContent = state.basket.length;
   }
 
@@ -117,11 +121,11 @@ window.startApp = function () {
       .filter(function (b) { return genre === "All" || b.genre === genre; })
       .map(function (b) {
         var has = inBasket(b.id), ok = b.price <= left() && state.basket.length < CFG.maxItems;
-        return '<div class="card"><button class="card-open" type="button" data-book="' + b.id + '" aria-label="' + esc(b.title) + ', details">' + cover(b) +
+        return '<div class="card"><div class="card-info">' + cover(b) +
           '<span class="title">' + esc(b.title) + '</span><span class="author">' + esc(b.author) + "</span>" +
-          '<span class="price">' + usd(b.price) + "</span></button>" +
-          (has ? '<button class="card-add in" type="button" data-grid-remove="' + b.id + '">✓ In cart · Remove</button>'
-               : '<button class="card-add" type="button" data-grid-add="' + b.id + '"' + (ok ? "" : ' disabled title="Costs more than you have left"') + ">Add to cart</button>") +
+          '<span class="price">' + gbp(b.price) + "</span></div>" +
+          (has ? '<button class="card-add in" type="button" data-grid-remove="' + b.id + '">✓ In basket · Remove</button>'
+               : '<button class="card-add" type="button" data-grid-add="' + b.id + '"' + (ok ? "" : ' disabled title="Costs more than you have left"') + ">Add to basket</button>") +
           "</div>";
       }).join("") + "</div>";
     app.innerHTML = html;
@@ -152,16 +156,16 @@ window.startApp = function () {
     var btn, note = "";
     if (has) btn = '<button class="secondary" id="toggle" type="button">Remove from cart</button>';
     else {
-      btn = '<button class="primary" id="toggle" type="button"' + (canAfford && !full ? "" : " disabled") + ">Add to cart</button>";
-      if (!canAfford) note = "This book costs more than you have left (" + usd(left()) + ").";
-      else if (full) note = "Your cart is full.";
+      btn = '<button class="primary" id="toggle" type="button"' + (canAfford && !full ? "" : " disabled") + ">Add to basket</button>";
+      if (!canAfford) note = "This book costs more than you have left (" + gbp(left()) + ").";
+      else if (full) note = "Your basket is full.";
     }
     app.innerHTML = '<button class="back" id="back" type="button">← All books</button>' +
       '<div class="product">' + cover(b, true) + "<div>" +
       "<h1>" + esc(b.title) + '</h1><p class="by">by ' + esc(b.author) + "</p>" +
       '<ul class="meta"><li>' + esc(b.genre) + "</li>" + (b.pages ? "<li>" + b.pages + " pages</li>" : "") + "<li>" + esc(b.format || CFG.format || "Paperback") + "</li></ul>" +
       b.blurb.split(/\n\s*\n/).map(function (para) { return "<p>" + esc(para.trim()).replace(/\n/g, "<br>") + "</p>"; }).join("") +
-      '<p class="p-price">' + usd(b.price) + "</p>" + btn +
+      '<p class="p-price">' + gbp(b.price) + "</p>" + btn +
       ' <button class="secondary" id="toBasket" type="button">View cart</button>' +
       '<p class="note' + (note ? " warn" : "") + '" id="note">' + note + "</p></div></div>";
 
@@ -182,13 +186,13 @@ window.startApp = function () {
     var lines = state.basket.map(function (id) {
       var b = BY_ID[id];
       return '<div class="line">' + cover(b) + '<div><div class="lt">' + esc(b.title) + '</div><div class="la">' + esc(b.author) + "</div></div>" +
-        '<div class="lp">' + usd(b.price) + '</div><button class="remove" type="button" data-remove="' + id + '">Remove</button></div>';
+        '<div class="lp">' + gbp(b.price) + '</div><button class="remove" type="button" data-remove="' + id + '">Remove</button></div>';
     }).join("");
-    app.innerHTML = '<div class="basket"><button class="back" id="back" type="button">← Keep browsing</button><h1>Your cart</h1>' +
-      (lines || '<p class="empty">Your cart is empty.</p>') +
-      '<div class="totals"><div><span>Budget</span><span>' + usd(BUDGET) + "</span></div>" +
-      "<div><span>Books (" + state.basket.length + ")</span><span>−" + usd(total()) + "</span></div>" +
-      '<div class="grand"><span>' + (CFG.requireFullSpend ? "Left to spend" : "You keep") + '</span><span>' + usd(left()) + "</span></div></div>" +
+    app.innerHTML = '<div class="basket"><button class="back" id="back" type="button">← Keep browsing</button><h1>Your basket</h1>' +
+      (lines || '<p class="empty">Your basket is empty.</p>') +
+      '<div class="totals"><div><span>Budget</span><span>' + gbp(BUDGET) + "</span></div>" +
+      "<div><span>Books (" + state.basket.length + ")</span><span>−" + gbp(total()) + "</span></div>" +
+      '<div class="grand"><span>' + (CFG.requireFullSpend ? "Left to spend" : "You keep") + '</span><span>' + gbp(left()) + "</span></div></div>" +
       '<div class="actions"><button class="secondary" id="more" type="button">Keep browsing</button>' +
       '<button class="primary" id="checkout" type="button">Checkout</button></div>' +
       '<p class="note warn" id="note" style="text-align:right"></p></div>';
@@ -203,7 +207,7 @@ window.startApp = function () {
         return;
       }
       if (CFG.requireFullSpend && left() > 0) {
-        document.getElementById("note").textContent = "Please spend the full " + usd(BUDGET).replace(".00", "") + " before checking out. You have " + usd(left()) + " left to spend.";
+        document.getElementById("note").textContent = "Please spend the full " + gbp(BUDGET).replace(".00", "") + " before checking out. You have " + gbp(left()) + " left to spend.";
         return;
       }
       confirmModal();
@@ -214,9 +218,9 @@ window.startApp = function () {
   function confirmModal() {
     var bg = document.createElement("div"); bg.className = "modal-bg";
     bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Confirm your order</h2>' +
-      "<p>You are choosing " + state.basket.length + " book" + (state.basket.length === 1 ? "" : "s") + " for " + usd(total()) + ":</p><ul>" +
+      "<p>You are choosing " + state.basket.length + " book" + (state.basket.length === 1 ? "" : "s") + " for " + gbp(total()) + ":</p><ul>" +
       state.basket.map(function (id) { return "<li>" + esc(BY_ID[id].title) + "</li>"; }).join("") + "</ul>" +
-      "<p>" + (CFG.requireFullSpend ? "" : "You will keep <strong>" + usd(left()) + "</strong>. ") + "Once confirmed, your order cannot be changed.</p>" +
+      "<p>" + (CFG.requireFullSpend ? "" : "You will keep <strong>" + gbp(left()) + "</strong>. ") + "Once confirmed, your order cannot be changed.</p>" +
       '<div class="actions"><button class="secondary" id="cancel" type="button">Go back</button><button class="primary" id="ok" type="button">Confirm order</button></div></div>';
     document.body.appendChild(bg);
     document.getElementById("ok").focus();
@@ -244,6 +248,11 @@ window.startApp = function () {
       bs_total_p: String(total()),
       bs_left_p: String(left()),
       bs_budget_p: String(BUDGET),
+      bs_titles: state.basket.map(function (id) { return BY_ID[id].title.replace(/\|/g, "/"); }).join(" | "),
+      bs_list_html: "<ul>" + state.basket.map(function (id) {
+        var b = BY_ID[id];
+        return "<li><strong>" + esc(b.title) + "</strong>" + (b.author ? " by " + esc(b.author) : "") + " (" + gbp(b.price) + ")</li>";
+      }).join("") + "</ul>",
       bs_order: ORDER.join(","),
       bs_views: views,
       bs_secs: secs(),
@@ -251,9 +260,21 @@ window.startApp = function () {
     };
   }
 
+  // One set of fields per basket slot (1..maxItems), so Qualtrics can pipe each chosen book separately.
+  function slotFields(out) {
+    for (var i = 1; i <= CFG.maxItems; i++) {
+      var b = BY_ID[state.basket[i - 1]];
+      out["bs_b" + i + "_id"] = b ? b.id : "";
+      out["bs_b" + i + "_title"] = b ? b.title : "";
+      out["bs_b" + i + "_author"] = b ? b.author : "";
+      out["bs_b" + i + "_cover"] = b && b.cover ? new URL(b.cover, location.href).href : "";
+    }
+    return out;
+  }
+
   function finish() {
     closeProduct(); log("C");
-    state.payload = buildPayload(); state.done = true; save();
+    state.payload = slotFields(buildPayload()); state.done = true; save();
     send();
   }
 
@@ -288,9 +309,8 @@ window.startApp = function () {
     closeProduct();
     if (state.done) { viewDone(); if (IN_FRAME) send(); return; }
     var h = location.hash || "#/";
-    var m = h.match(/^#\/book\/(\w+)/);
-    if (m) viewBook(m[1]);
-    else if (h === "#/basket") viewBasket();
+    // Study 2 has no product pages: any old #/book/ link goes back to the grid.
+    if (h === "#/basket") viewBasket();
     else { log("G"); viewGrid(); }
     window.scrollTo(0, 0);
     header();

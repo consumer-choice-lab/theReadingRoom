@@ -79,3 +79,18 @@ Add both to the Phase 1 embedded data in the Survey Flow, like the other `bs_` f
 ### Important
 
 The field must be filled in before the page that shows it, so put the reveal question in a block **after** the page with the Phase 1 store, not on the same page.
+
+## Per-book fields for rating questions
+
+The Phase 1 store also sends one set of fields per basket slot, in the order books were added (slots 1 to 10, because £18 buys at most 10 books). Empty slots are blank.
+
+| Field | Meaning |
+|---|---|
+| `bs_b1_id` … `bs_b10_id` | Book ID in that slot, e.g. b08. Use this to match ratings to books in the analysis |
+| `bs_b1_title` … `bs_b10_title` | Title |
+| `bs_b1_author` … `bs_b10_author` | Author |
+| `bs_b1_cover` … `bs_b10_cover` | Full https:// address of the cover image |
+
+Add the ones you use to the Embedded Data at the top of the Survey Flow (always include the `_id` fields), and add them to the `FIELDS` list in the Phase 1 question JavaScript. The JavaScript in the guide adds all 40 automatically.
+
+Rating question: a Matrix table with 10 rows, row N's text = `${e://Field/bs_bN_title}`, and row display logic "Embedded Data `bs_bN_id` Is Not Empty". Put it on a page after the store (page break, or a later block).
