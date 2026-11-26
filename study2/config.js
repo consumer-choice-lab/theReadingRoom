@@ -33,7 +33,7 @@ window.STORE_CONFIG = {
   instructions:
     "You have <strong>£18</strong> to spend. Browse the books and add the ones you want to your basket. " +
     "You must spend the <strong>full £18</strong> and cannot go over it. " +
-    "When you are happy with your basket, please click on <strong>Basket<strong>, then press <strong>Checkout</strong>.",
+    "When you are happy with your basket, click on <strong>Basket<strong>, then press <strong>Checkout</strong>.",
 
   // Heading on chosen.html, the page that reveals the Phase 1 books in Qualtrics
   chosenHeading: "The books you chose",
