@@ -1,0 +1,81 @@
+# The Reading Room: Study 2
+
+This is a copy of the original store with these changes:
+
+- **Phase 1:** the grid shows cover, title, author, price and **Add to basket**. Clicking a book no longer opens a product page. Prices are in pounds.
+- **Phase 2:** each book shows its description (the `blurb` column of `books.csv`) instead of the Google preview.
+- **Payment card in Phase 2:**
+  - `cond=1`, Pay in 4: £4.50 paid, then £4.50 due in 2, 3 and 4 weeks. **£13.50 left** in the £18 budget.
+  - `cond=0`, credit card: a card icon with **£18 due in 4 weeks**. **£0 left** in the £18 budget.
+- **The card updates as participants decide.**
+  - Pay in 4: returns come off the three remaining payments. If returns exceed what is still owed, the difference is refunded to the budget.
+  - Credit card: the amount due falls by each returned book's price, and the budget goes up by the same amount.
+
+It lives in the `study2` folder, so the original store at the top of the repository is unchanged.
+
+## Upload
+
+In github.dev, drag the whole `study2` folder onto the Explorer panel at the top level of the repository, next to the existing files. Commit as before.
+
+- Store: `https://consumer-choice-lab.github.io/theReadingRoom/study2/?pid=TEST1`
+- Reader: `https://consumer-choice-lab.github.io/theReadingRoom/study2/reader.html?pid=TEST1&books=b08,b12,b21,b20,b23&cond=1` (or `cond=0`)
+
+Saved progress is kept separately from the original store, so a participant who took the first study starts fresh here.
+
+## Qualtrics
+
+Use the same setup as the first study (see `qualtrics-snippets.md` in the main folder), with these changes:
+
+- **Iframe addresses:** add `study2/` after `theReadingRoom/`:
+  - Phase 1: `https://consumer-choice-lab.github.io/theReadingRoom/study2/?pid=${e://Field/PROLIFIC_PID}&rid=${e://Field/ResponseID}`
+  - Phase 2: `https://consumer-choice-lab.github.io/theReadingRoom/study2/reader.html?pid=${e://Field/PROLIFIC_PID}&books=${e://Field/bs_items}&cond=${e://Field/cond}&minsecs=60`
+- **Question JavaScript:** no change. The message names and origin are the same.
+- **Phase 2 embedded data:** add `rd_due_p` and `rd_budget_left_p`. Remove `rd_pdate`, which is no longer sent.
+
+## New and changed Phase 2 fields
+
+All amounts are in pence.
+
+| Field | Meaning |
+|---|---|
+| `rd_budget_left_p` | Left in the £18 budget after returns. With no returns: 1350 for Pay in 4, 0 for credit card |
+| `rd_due_p` | Still to pay after returns |
+| `rd_paid_p` | Pay in 4: first payment actually kept (450, or less if refunded). Credit card: 0 |
+| `rd_refund_p` | Pay in 4: amount refunded to the budget. Credit card: 0 |
+| `rd_plan` | Pay in 4: `0:450:paid|14:450|21:450|28:450` (after returns). Credit card: `28:1800:card` |
+
+## Showing the chosen books in Qualtrics (end of Phase 1)
+
+There are two ways to do this. You can use either or both.
+
+### Option A: a page with covers (recommended)
+
+`chosen.html` shows the books a participant picked, with covers, titles, authors, prices and the total. It only displays them. It saves nothing and sends nothing to Qualtrics.
+
+In a new Text / Graphic question placed after the Phase 1 store (in a later block, so `bs_items` is already filled in), use the HTML view and paste:
+
+```html
+<iframe src="https://consumer-choice-lab.github.io/theReadingRoom/study2/chosen.html?books=${e://Field/bs_items}"
+        style="width:100%;height:620px;border:0" title="Your books"></iframe>
+```
+
+Options you can add to the address:
+- `&prices=0` hides the prices and the total.
+- `&heading=Your%20order` changes the heading. The default heading is set by `chosenHeading` in `config.js`.
+
+Test link: `https://consumer-choice-lab.github.io/theReadingRoom/study2/chosen.html?books=b08,b12,b21`
+
+### Option B: piped text, no iframe
+
+The Phase 1 store now also sends two more fields:
+
+| Field | Meaning |
+|---|---|
+| `bs_titles` | Chosen titles in basket order, separated by ` \| ` |
+| `bs_list_html` | The chosen books as a bulleted list: **title** by author (£price) |
+
+Add both to the Phase 1 embedded data in the Survey Flow, like the other `bs_` fields. Then pipe them into any question text, e.g. `You chose: ${e://Field/bs_list_html}`.
+
+### Important
+
+The field must be filled in before the page that shows it, so put the reveal question in a block **after** the page with the Phase 1 store, not on the same page.
