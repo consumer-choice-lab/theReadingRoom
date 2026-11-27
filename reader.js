@@ -22,6 +22,8 @@ window.startApp = function () {
   var IDS = (qs.get("books") || "").split(",").map(function (s) { return s.trim(); })
     .filter(function (id, i, a) { return BY_ID[id] && a.indexOf(id) === i; });
   var MIN = parseFloat(qs.get("minsecs")) || 0;
+  // Budget in pence: the £18 endowment from config.js (or ?budget=1800), not the order total.
+  var BUDGET = parseInt(qs.get("budget"), 10); if (!(BUDGET > 0)) BUDGET = CFG.budgetPence;
   var COND = (function (c) {
     c = (c || "").trim();
     if (c === "1") return "BNPL";      // Qualtrics coding: cond = 1
@@ -92,10 +94,10 @@ window.startApp = function () {
       var first = split(order, 4)[0];
       var taken = Math.min(first, kept), owed = kept - taken, rest = split(owed, 3);
       return { pays: [{ day: 0, pence: taken, paid: true }, { day: 14, pence: rest[0] }, { day: 21, pence: rest[1] }, { day: 28, pence: rest[2] }],
-               paid: taken, refund: first - taken, due: owed, left: order - taken };
+               paid: taken, refund: first - taken, due: owed, left: BUDGET - taken };
     }
     if (COND === "LumpSum") {
-      return { pays: [{ day: 28, pence: kept, card: true }], paid: 0, refund: 0, due: kept, left: order - kept };
+      return { pays: [{ day: 28, pence: kept, card: true }], paid: 0, refund: 0, due: kept, left: BUDGET - kept };
     }
     return { pays: [], paid: 0, refund: 0, due: 0, left: 0 };
   }
@@ -114,7 +116,7 @@ window.startApp = function () {
       return;
     }
     var P = plan(kept), body;
-    var budget = '<div class="budget-left"><span>Left in your ' + gbp(order).replace(".00", "") + " budget</span><strong>" + gbp(P.left) + "</strong></div>";
+    var budget = '<div class="budget-left"><span>Left in your ' + gbp(BUDGET).replace(".00", "") + " budget</span><strong>" + gbp(P.left) + "</strong></div>";
     if (COND === "BNPL") {
       body = '<div class="plan-name">' + esc(PLAN.name) + "</div>" +
         '<div class="plan-head">You paid with ' + esc(PLAN.name) + ": 4 interest-free payments</div>" +
