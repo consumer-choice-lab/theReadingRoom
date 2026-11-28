@@ -12,6 +12,7 @@
      google_id the Google Books edition id (e.g. ISxGEAAAQBAJ); preferred over isbn
      sample   file (uses samples/<id>.html) or google (Google Books preview)
      blurb    short description
+     role     optional: "unwanted" marks the off-genre book swapped into Phase 2 (hidden from the store)
 */
 (function () {
   "use strict";
@@ -81,7 +82,8 @@
         gbid: (b.google_id || "").replace(/[^\w-]/g, ""),
         sample: b.sample === "google" ? "google" : "file",
         blurb: b.blurb || "",
-        cover: coverPath(b.cover, line, errors)
+        cover: coverPath(b.cover, line, errors),
+        role: (b.role || "").toLowerCase() // "unwanted" = never shown in the Phase 1 store; used for the Phase 2 swap
       };
     });
     if (!books.length) errors.push("books.csv has no books in it.");

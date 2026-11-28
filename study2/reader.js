@@ -10,7 +10,9 @@
      rd_pid, rd_cond (1 / 0 / none), rd_cond_label (BNPL / LumpSum / none), rd_books, rd_keeps, rd_returns, rd_n_books, rd_n_returned, rd_return_rate,
      rd_order_p, rd_kept_p, rd_returned_p (pence), rd_plan ("day:pence[:paid|:card]|..." counted from the purchase date),
      rd_paid_p (already paid), rd_refund_p (refunded to budget), rd_due_p (still to pay), rd_budget_left_p (left in budget),
-     rd_secs ("b03:41.2,b07:12.0"), rd_seq, rd_total, rd_declog ("secs,id,K|R;..."), rd_confirm_secs
+     rd_secs ("b03:41.2,b07:12.0"), rd_seq, rd_total, rd_declog ("secs,id,K|R;..."), rd_confirm_secs,
+     rd_swap_pos (1-based slot swapped), rd_swap_out (book ordered), rd_swap_in (unwanted book sent), rd_swap_p (its price, pence), rd_swap_dec (K / R)
+     swap     optional: 0 turns the shipment-mistake swap off for this participant
 */
 window.startApp = function () {
   "use strict";
@@ -21,7 +23,32 @@ window.startApp = function () {
   var PID = (qs.get("pid") || "TEST").slice(0, 64);
   var IDS = (qs.get("books") || "").split(",").map(function (s) { return s.trim(); })
     .filter(function (id, i, a) { return BY_ID[id] && a.indexOf(id) === i; });
+  // Fallback: if Qualtrics passed no book list, use the basket this browser saved in the Phase 1 store
+  // (same participant ID and ResponseID). Only used when the books= parameter is empty.
+  if (!IDS.length) {
+    try {
+      var _pid = (qs.get("pid") || "").slice(0, 64) || "TEST", _rid = (qs.get("rid") || "").slice(0, 64);
+      var _st = JSON.parse(sessionStorage.getItem("readingroom2_" + _pid + (_rid ? "_" + _rid : "")));
+      if (_st && _st.done && _st.basket) IDS = _st.basket.filter(function (id, i, a) { return BY_ID[id] && a.indexOf(id) === i; });
+    } catch (e) {}
+  }
+  // Shipment mistake: replace one chosen book (random, but fixed for this participant ID) with the
+  // books.csv row whose role is "unwanted", charged at the price of the book it replaces.
+  var SWAP = null;
+  (function () {
+    var unw = window.CATALOGUE.filter(function (b) { return b.role === "unwanted"; })[0];
+    if (CFG.unwantedSwap === false || qs.get("swap") === "0" || !unw || !IDS.length || IDS.indexOf(unw.id) > -1) return;
+    var seed = "swap:" + PID, h = 2166136261;
+    for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var pos = (h >>> 0) % IDS.length, out = BY_ID[IDS[pos]];
+    BY_ID[unw.id] = Object.assign({}, unw, { price: out.price });
+    SWAP = { pos: pos, out: out.id, inId: unw.id, price: out.price };
+    IDS = IDS.slice(); IDS[pos] = unw.id;
+  })();
+  function isSwap(id) { return SWAP && id === SWAP.inId; }
   var MIN = parseFloat(qs.get("minsecs")) || 0;
+  // Budget in pence: the £18 endowment from config.js (or ?budget=1800), not the order total.
+  var BUDGET = parseInt(qs.get("budget"), 10); if (!(BUDGET > 0)) BUDGET = CFG.budgetPence;
   var COND = (function (c) {
     c = (c || "").trim();
     if (c === "1") return "BNPL";      // Qualtrics coding: cond = 1
@@ -92,10 +119,10 @@ window.startApp = function () {
       var first = split(order, 4)[0];
       var taken = Math.min(first, kept), owed = kept - taken, rest = split(owed, 3);
       return { pays: [{ day: 0, pence: taken, paid: true }, { day: 14, pence: rest[0] }, { day: 21, pence: rest[1] }, { day: 28, pence: rest[2] }],
-               paid: taken, refund: first - taken, due: owed, left: order - taken };
+               paid: taken, refund: first - taken, due: owed, left: BUDGET - taken };
     }
     if (COND === "LumpSum") {
-      return { pays: [{ day: 28, pence: kept, card: true }], paid: 0, refund: 0, due: kept, left: order - kept };
+      return { pays: [{ day: 28, pence: kept, card: true }], paid: 0, refund: 0, due: kept, left: BUDGET - kept };
     }
     return { pays: [], paid: 0, refund: 0, due: 0, left: 0 };
   }
@@ -114,7 +141,7 @@ window.startApp = function () {
       return;
     }
     var P = plan(kept), body;
-    var budget = '<div class="budget-left"><span>Left in your ' + gbp(order).replace(".00", "") + " budget</span><strong>" + gbp(P.left) + "</strong></div>";
+    var budget = '<div class="budget-left"><span>Left in your ' + gbp(BUDGET).replace(".00", "") + " budget</span><strong>" + gbp(P.left) + "</strong></div>";
     if (COND === "BNPL") {
       body = '<div class="plan-name">' + esc(PLAN.name) + "</div>" +
         '<div class="plan-head">You paid with ' + esc(PLAN.name) + ": 4 interest-free payments</div>" +
@@ -159,7 +186,7 @@ window.startApp = function () {
       return '<button class="tab' + (state.dec[id] ? "" : " undecided") + '" role="tab" type="button" data-id="' + id + '" aria-selected="' + (id === current) + '">' +
         esc(b.title) + "<small>" + esc(b.author) + " · " + gbp(b.price) + "</small>" +
         (COND === "BNPL" ? '<small class="inst">' + "4 payments of " + gbp(split(b.price, 4)[0]) + "</small>" : "") +
-        badge(id) + "</button>";
+        (isSwap(id) ? '<span class="badge err">Sent in error</span> ' : "") + badge(id) + "</button>";
     }).join("");
     tabs.querySelectorAll(".tab").forEach(function (el) { el.onclick = function () { show(el.getAttribute("data-id")); }; });
   }
@@ -175,7 +202,10 @@ window.startApp = function () {
     decideEl.className = "decide" + (d ? " decided" : " pending");
     decideEl.innerHTML =
       '<div class="d-head"><span class="d-count">Book ' + pos + " of " + IDS.length + " · " + n + " decided</span>" +
-      '<span class="q">Do you want to keep or return <strong>' + esc(b.title) + "</strong>?</span></div>" +
+      (isSwap(current)
+        ? '<span class="q">This isn\'t the book you ordered. You ordered <strong>' + esc(BY_ID[SWAP.out].title) + "</strong>; this is <strong>" +
+          esc(b.title) + "</strong>, charged at " + gbp(b.price) + ". Do you want to keep or return it?</span></div>"
+        : '<span class="q">Do you want to keep or return <strong>' + esc(b.title) + "</strong>?</span></div>") +
       '<div class="d-btns">' +
       '<button type="button" class="choice keep" data-v="K" aria-pressed="' + (d === "K") + '"><span class="ic" aria-hidden="true">✓</span><span>Keep</span></button>' +
       '<button type="button" class="choice ret" data-v="R" aria-pressed="' + (d === "R") + '"><span class="ic" aria-hidden="true">↩</span><span>Return</span></button>' +
@@ -224,7 +254,10 @@ window.startApp = function () {
       rd_due_p: String(plan(kept).due), rd_budget_left_p: String(plan(kept).left),
       rd_secs: IDS.map(function (id) { return id + ":" + state.secs[id].toFixed(1); }).join(","),
       rd_seq: state.seq.join(","), rd_total: tot.toFixed(1),
-      rd_declog: log, rd_confirm_secs: t()
+      rd_declog: log, rd_confirm_secs: t(),
+      rd_swap_pos: SWAP ? String(SWAP.pos + 1) : "", rd_swap_out: SWAP ? SWAP.out : "",
+      rd_swap_in: SWAP ? SWAP.inId : "", rd_swap_p: SWAP ? String(SWAP.price) : "",
+      rd_swap_dec: SWAP ? (state.dec[SWAP.inId] || "") : ""
     };
   }
 
@@ -308,6 +341,9 @@ window.startApp = function () {
         summary + '<pre class="debug">' + esc(JSON.stringify(p, null, 2)) + "</pre>";
     }
   }
+
+  // Fetch every cover in this order up front, so switching between books is instant.
+  IDS.forEach(function (id) { if (BY_ID[id].cover) { var im = new Image(); im.decoding = "async"; im.src = BY_ID[id].cover; } });
 
   if (state.done) { send(); return; }
   renderPlan();

@@ -248,3 +248,6 @@ pre.debug{text-align:left;background:var(--chip);padding:12px;border-radius:8px;
 .chosen-sub{color:var(--muted);margin:0 0 18px}
 .chosen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,170px));gap:18px}
 @media (max-width:560px){.chosen-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Phase 2 shipment mistake */
+.badge.err{background:#fbe3b0;color:#7a4b00}

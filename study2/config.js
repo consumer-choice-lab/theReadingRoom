@@ -33,10 +33,15 @@ window.STORE_CONFIG = {
   instructions:
     "You have <strong>£18</strong> to spend. Browse the books and add the ones you want to your basket. " +
     "You must spend the <strong>full £18</strong> and cannot go over it. " +
-    "When you are happy with your basket, press Basket then <strong>Checkout</strong>.",
+    "When you are happy with your basket, please click on <strong>Basket</strong>, then press <strong>Checkout</strong>.",
 
   // Heading on chosen.html, the page that reveals the Phase 1 books in Qualtrics
   chosenHeading: "The books you chose",
+
+  // Phase 2 shipment mistake: one of each participant's books (picked at random, fixed per participant ID)
+  // is replaced by the books.csv row with role "unwanted", charged at the replaced book's price.
+  // Turn off for everyone with false, or for one participant with &swap=0 in the reader address.
+  unwantedSwap: true,
 
   /* ---------------- PHASE 2 (reader.html) ----------------
      The condition comes from Qualtrics in the reader's address: &cond=1 (BNPL) or &cond=0 (LumpSum).

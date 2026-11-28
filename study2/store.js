@@ -14,7 +14,7 @@
 */
 window.startApp = function () {
   "use strict";
-  var CFG = window.STORE_CONFIG, BOOKS = window.CATALOGUE;
+  var CFG = window.STORE_CONFIG, BOOKS = window.CATALOGUE.filter(function (b) { return b.role !== "unwanted"; });
   var BY_ID = {}; BOOKS.forEach(function (b) { BY_ID[b.id] = b; });
 
   var qs = new URLSearchParams(location.search);
@@ -85,8 +85,10 @@ window.startApp = function () {
   }
 
   // Uses the cover image if books.csv gives one; falls back to the typographic cover if it fails to load.
-  function cover(b, big) {
-    var img = b.cover ? '<img src="' + esc(b.cover) + '" alt="" loading="lazy" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()">' : "";
+  // eager = first screen of the grid: load straight away; the rest load as the participant scrolls.
+  function cover(b, big, eager) {
+    var img = b.cover ? '<img src="' + esc(b.cover) + '" alt="" width="320" height="480" decoding="async" ' +
+      (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' onerror="this.parentNode.classList.remove(\'has-img\');this.remove()">' : "";
     return '<div class="cover' + (big ? " big" : "") + (img ? " has-img" : "") + '" style="background:' + esc(b.colour) + '" aria-hidden="true">' + img +
       '<span class="ct">' + esc(b.title) + '</span><span class="ca">' + esc(b.author) + "</span></div>";
   }
@@ -119,9 +121,9 @@ window.startApp = function () {
     }).join("") + "</div>";
     html += '<div class="grid">' + ORDER.map(function (id) { return BY_ID[id]; })
       .filter(function (b) { return genre === "All" || b.genre === genre; })
-      .map(function (b) {
+      .map(function (b, idx) {
         var has = inBasket(b.id), ok = b.price <= left() && state.basket.length < CFG.maxItems;
-        return '<div class="card"><div class="card-info">' + cover(b) +
+        return '<div class="card"><div class="card-info">' + cover(b, false, idx < 12) +
           '<span class="title">' + esc(b.title) + '</span><span class="author">' + esc(b.author) + "</span>" +
           '<span class="price">' + gbp(b.price) + "</span></div>" +
           (has ? '<button class="card-add in" type="button" data-grid-remove="' + b.id + '">✓ In basket · Remove</button>'

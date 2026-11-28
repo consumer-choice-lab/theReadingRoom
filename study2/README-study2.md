@@ -94,3 +94,22 @@ The Phase 1 store also sends one set of fields per basket slot, in the order boo
 Add the ones you use to the Embedded Data at the top of the Survey Flow (always include the `_id` fields), and add them to the `FIELDS` list in the Phase 1 question JavaScript. The JavaScript in the guide adds all 40 automatically.
 
 Rating question: a Matrix table with 10 rows, row N's text = `${e://Field/bs_bN_title}`, and row display logic "Embedded Data `bs_bN_id` Is Not Empty". Put it on a page after the store (page break, or a later block).
+
+## Phase 2 shipment mistake (unwanted book)
+
+Every participant gets one of their books swapped in Phase 2. The book to swap is picked at random, but fixed per participant ID, so it stays the same on reload. It is replaced by the off-genre book in `books.csv` whose `role` column is `unwanted`, charged at the price of the book it replaces, so the order stays £18. Its tab shows an amber **Sent in error** label, and the decision panel says: "This isn't the book you ordered. You ordered [ordered title]; this is [unwanted title], charged at £X. Do you want to keep or return it?"
+
+- Edit the `u01` row at the bottom of `books.csv`: title, author, genre, blurb, and `cover` (e.g. `u01.jpg`, placed in `covers/`). Its price column is ignored. Keep `role` = `unwanted`.
+- The unwanted book never appears in the Phase 1 store.
+- `unwantedSwap: false` in `config.js` turns the swap off for everyone; `&swap=0` in the reader address turns it off for one participant.
+- `rd_books`, `rd_keeps` and `rd_returns` list `u01` in place of the swapped book.
+
+New Phase 2 fields:
+
+| Field | Meaning |
+|---|---|
+| `rd_swap_pos` | Which slot (1 = first book) was swapped |
+| `rd_swap_out` | ID of the book the participant ordered |
+| `rd_swap_in` | ID of the unwanted book sent instead (u01) |
+| `rd_swap_p` | Its price in pence (same as the ordered book) |
+| `rd_swap_dec` | K = kept, R = returned |

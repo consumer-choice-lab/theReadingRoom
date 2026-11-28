@@ -2,7 +2,8 @@
    Meant to be shown in a Qualtrics iframe after the Phase 1 store, e.g.
      chosen.html?books=${e://Field/bs_items}
    URL parameters:
-     books    comma-separated book IDs from Phase 1 (bs_items), e.g. b03,b07   required
+     books    comma-separated book IDs from Phase 1 (bs_items), e.g. b03,b07
+     pid, rid optional: if books is empty, the basket saved by the store for this pid/rid is used
      heading  optional heading text (default from config.js chosenHeading)
      prices   0 hides prices and the total (default: shown)
    Sends nothing back to Qualtrics and saves nothing.
@@ -15,6 +16,15 @@ window.startApp = function () {
   var qs = new URLSearchParams(location.search);
   var IDS = (qs.get("books") || "").split(",").map(function (s) { return s.trim(); })
     .filter(function (id, i, a) { return BY_ID[id] && a.indexOf(id) === i; });
+  // Fallback: if Qualtrics passed no book list, use the basket this browser saved in the Phase 1 store
+  // (same participant ID and ResponseID). Only used when the books= parameter is empty.
+  if (!IDS.length) {
+    try {
+      var _pid = (qs.get("pid") || "").slice(0, 64) || "TEST", _rid = (qs.get("rid") || "").slice(0, 64);
+      var _st = JSON.parse(sessionStorage.getItem("readingroom2_" + _pid + (_rid ? "_" + _rid : "")));
+      if (_st && _st.done && _st.basket) IDS = _st.basket.filter(function (id, i, a) { return BY_ID[id] && a.indexOf(id) === i; });
+    } catch (e) {}
+  }
   var SHOW_PRICES = qs.get("prices") !== "0";
   var HEADING = (qs.get("heading") || CFG.chosenHeading || "The books you chose").slice(0, 200);
 
