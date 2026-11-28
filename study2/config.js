@@ -24,7 +24,7 @@ window.STORE_CONFIG = {
 
   // Folder holding cover images, relative to index.html. "covers/" by default;
   // "" if the images sit next to index.html at the top of the repository.
-  coversFolder: "covers/",
+  coversFolder: "",
 
   // Grid order: "random" (seeded by participant ID, so stable on reload) or "fixed" (catalogue order)
   gridOrder: "random",
