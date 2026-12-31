@@ -45,7 +45,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 64px}
 .in-basket{font-size:.78rem;color:var(--accent);font-weight:600}
 
 /* generated typographic cover */
-.cover{position:relative;aspect-ratio:2/3;border-radius:4px 8px 8px 4px;overflow:hidden;color:#fff;
+.cover{position:relative;aspect-ratio:5/8;border-radius:4px 8px 8px 4px;overflow:hidden;color:#fff;
   box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 18px rgba(0,0,0,.12);display:flex;flex-direction:column;justify-content:space-between;padding:16% 12% 12%}
 .cover::before{content:"";position:absolute;inset:0 auto 0 0;width:6%;background:rgba(0,0,0,.18)}
 .cover::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:1px;background:rgba(255,255,255,.45)}
@@ -112,9 +112,10 @@ pre.debug{text-align:left;background:var(--chip);padding:12px;border-radius:8px;
 }
 
 /* real cover images (books.csv "cover" column) */
-.cover.has-img{padding:0}
+/* the whole cover is always shown: never cropped, whatever its shape */
+.cover.has-img{padding:0;background:none!important;box-shadow:none;border-radius:0;overflow:visible}
 .cover.has-img::before,.cover.has-img::after,.cover.has-img .ct,.cover.has-img .ca{display:none}
-.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,.22))}
 .line .cover.has-img{padding:0}
 
 /* ---------- Phase 2: payment plan + keep/return ---------- */

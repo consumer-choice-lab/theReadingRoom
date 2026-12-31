@@ -5,15 +5,15 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Loading</title>
 <link rel="preconnect" href="https://m.media-amazon.com">
-<link rel="stylesheet" href="style.css?v=20261231h">
-<link rel="prefetch" href="store.js?v=20261231h">
-<link rel="prefetch" href="reader.js?v=20261231h">
+<link rel="stylesheet" href="style.css?v=20261231i">
+<link rel="prefetch" href="store.js?v=20261231i">
+<link rel="prefetch" href="reader.js?v=20261231i">
 </head>
 <body>
 <!-- Hidden page for an earlier Qualtrics page: downloads the covers so the store opens with them ready.
      ?books=b01,b02 loads only those covers (Phase 2). Shows nothing and saves nothing. -->
 <main hidden></main>
-<script src="config.js?v=20261231h"></script>
+<script src="config.js?v=20261231i"></script>
 <script>
 window.startApp = function () {
   var want = (new URLSearchParams(location.search).get("books") || "").split(",").filter(function (x) { return /^b\d+$/.test(x); });
@@ -21,6 +21,6 @@ window.startApp = function () {
     .map(function (b) { var im = new Image(); im.src = b.cover; return im; });
 };
 </script>
-<script src="catalogue.js?v=20261231h"></script>
+<script src="catalogue.js?v=20261231i"></script>
 </body>
 </html>
