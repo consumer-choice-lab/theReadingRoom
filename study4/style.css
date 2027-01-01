@@ -268,3 +268,12 @@ pre.debug{text-align:left;background:var(--chip);padding:12px;border-radius:8px;
 .co-later{display:grid}
 .co-later>p{grid-area:1/1}
 .co-later>.ghost{visibility:hidden}
+
+.bbar-h{font-weight:600;margin:0 0 6px}
+.bbar{position:relative;display:flex;height:38px;border-radius:8px;overflow:hidden;background:var(--chip);border:1px solid var(--line);margin:0 0 16px}
+.bbar span{display:block;height:100%;transition:width .35s}
+.bbar .free{background:var(--accent)}
+.bbar .owed{background:#a9cbbf}
+.bbar strong{position:absolute;left:14px;top:0;line-height:36px;font-size:1.1rem;color:#fff;font-variant-numeric:tabular-nums}
+.bbar strong.dark{color:var(--ink)}
+.bbar-n{margin:-8px 0 14px;color:var(--muted);font-size:.92rem}

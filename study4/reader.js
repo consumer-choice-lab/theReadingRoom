@@ -47,6 +47,8 @@ window.startApp = function () {
     if (c === "lumpsum" || c === "ls" || c === "delayed" || c === "delayedlumpsum") return "LumpSum";
     return "";
   })(qs.get("cond"));
+  // How the budget is shown on the keep/return page: line | cash | none | bar | bar2 (config.js, or &view= for previews)
+  var VIEW = qs.get("view") || CFG.budgetView || "line";
   var PLAN = COND ? CFG.paymentPlans[COND] : null;
   var IN_FRAME = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   var RET = (function (raw) {
@@ -138,7 +140,7 @@ window.startApp = function () {
       return { pays: [{ day: 0, cents: taken, paid: true }, { day: 14, cents: rest[0] }, { day: 21, cents: rest[1] }, { day: 28, cents: rest[2] }],
                paid: taken, refund: first - taken, due: owed, left: BUDGET - taken };
     }
-    if (COND === "LumpSum") return { pays: [{ day: 28, cents: kept, card: true }], paid: 0, refund: 0, due: kept, left: BUDGET - kept };
+    if (COND === "LumpSum") return { pays: [{ day: 28, cents: kept, card: true }], paid: 0, refund: 0, due: kept, left: VIEW === "cash" ? BUDGET : BUDGET - kept };
     return { pays: [], paid: 0, refund: 0, due: 0, left: 0 };
   }
 
@@ -190,9 +192,18 @@ window.startApp = function () {
     }
     var P = plan(kept), body;
     var budget = '<div class="budget-left"><span>Left in your ' + gbp(BUDGET).replace(".00", "") + " budget</span><strong>" + gbp(P.left) + "</strong></div>";
+    if (VIEW === "none") budget = "";
+    if (VIEW === "bar" || VIEW === "bar2") {
+      var w = function (c) { return (100 * c / BUDGET).toFixed(2) + "%"; };
+      var owed = VIEW === "bar2" && COND === "BNPL" ? P.due : 0;   // part of the budget left that later payments will use
+      budget = '<div class="bbar-h">Your ' + gbp(BUDGET).replace(".00", "") + ' budget</div>' +
+        '<div class="bbar"><span class="free" style="width:' + w(P.left - owed) + '"></span><span class="owed" style="width:' + w(owed) + '"></span>' +
+        '<strong' + (P.left - owed < 0.2 * BUDGET ? ' class="dark"' : "") + ">" + gbp(P.left) + " left</strong></div>" +
+        (VIEW === "bar2" && COND === "BNPL" ? '<p class="bbar-n">Lighter part: ' + gbp(owed) + " still to pay</p>" : "");
+    }
     if (COND === "LumpSum") {
       body = '<div class="plan-name">' + esc(PLAN.name) + "</div>" +
-        '<div class="plan-head">You paid ' + gbp(order).replace(".00", "") + " with credit card</div>" +
+        '<div class="plan-head">You paid with credit card</div>' +
         '<div class="card-due">' + CARD_SVG + '<div><div class="amt">' + gbp(P.due) + '</div><div class="rel">Due in 4 weeks</div></div></div>';
     } else {
       body = '<div class="plan-name">' + esc(PLAN.name) + "</div>" +
@@ -205,7 +216,7 @@ window.startApp = function () {
       if (COND === "LumpSum") bits.push(gbp(returned) + " taken off your credit card payment");
       else {
         if (offLater > 0) bits.push(gbp(offLater) + " taken off your remaining payments");
-        if (P.refund > 0) bits.push(gbp(P.refund) + " refunded to your budget");
+        if (P.refund > 0) bits.push(gbp(P.refund) + " refunded" + (VIEW === "none" ? "" : " to your budget"));
       }
       foot = '<p class="plan-ret">Updated for your returns: ' + bits.join(" and ") + ".</p>";
     }

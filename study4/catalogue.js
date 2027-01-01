@@ -121,7 +121,7 @@
     catch (e) { return new TextDecoder("windows-1252").decode(buf); }
   }
 
-  fetch("books.csv?v=20270101l")
+  fetch("books.csv?v=20270101n")
     .then(function (r) { if (!r.ok) throw new Error("books.csv not found (" + r.status + ")."); return r.arrayBuffer(); })
     .then(decode)
     .then(function (text) {

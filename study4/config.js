@@ -50,6 +50,11 @@ window.STORE_CONFIG = {
   // false = Phase 2 opens on the books, with the payment shown as already made (as in Study 3).
   checkoutStep: false,
 
+  // Budget on the keep/return page: "line" = as in Studies 2 and 3; "cash" = counts only money already taken
+  // (credit card stays at $15); "none" = no budget shown; "bar" = bar of the money left;
+  // "bar2" = bar that also shades the part Pay in 4 still has to pay.
+  budgetView: "none",
+
   // Shipment mistake: one of each participant's chosen books (picked at random, fixed per participant ID) is
   // replaced by the books.csv row with role "unwanted", charged at the price of the book it replaces.
   // false = off; &swap=0 in the address turns it off for one person.
