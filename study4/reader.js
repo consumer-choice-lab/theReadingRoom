@@ -192,6 +192,7 @@ window.startApp = function () {
     var budget = '<div class="budget-left"><span>Left in your ' + gbp(BUDGET).replace(".00", "") + " budget</span><strong>" + gbp(P.left) + "</strong></div>";
     if (COND === "LumpSum") {
       body = '<div class="plan-name">' + esc(PLAN.name) + "</div>" +
+        '<div class="plan-head">You paid ' + gbp(order).replace(".00", "") + " with credit card</div>" +
         '<div class="card-due">' + CARD_SVG + '<div><div class="amt">' + gbp(P.due) + '</div><div class="rel">Due in 4 weeks</div></div></div>';
     } else {
       body = '<div class="plan-name">' + esc(PLAN.name) + "</div>" +
@@ -277,7 +278,7 @@ window.startApp = function () {
     renderTabs(); renderDecide(); renderProgress();
     var b = BY_ID[id];
     var img = '<div class="cover' + (b.cover ? " has-img" : "") + '" style="background:' + esc(b.colour) + '" aria-hidden="true">' +
-      (b.cover ? '<img src="' + esc(b.cover) + '" alt="" onerror="coverFailed(this)">' : "") +
+      (b.cover ? '<img src="' + esc(b.cover) + '" alt="" onload="coverLoaded(this)" onerror="coverFailed(this)">' : "") +
       '<span class="ct">' + esc(b.title) + '</span><span class="ca">' + esc(b.author) + "</span></div>";
     pane.innerHTML = '<article class="blurb"><div class="blurb-cover">' + img + "</div><div>" +
       "<h2>" + esc(b.title) + '</h2><p class="by">by ' + esc(b.author) + "</p>" +

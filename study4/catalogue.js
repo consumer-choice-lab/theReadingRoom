@@ -98,6 +98,9 @@
       msgs.map(function (m) { return "<li>" + String(m).replace(/</g, "&lt;") + "</li>"; }).join("") + "</ul></div>";
   }
 
+  // Cover arrived: remove the grey placeholder.
+  window.coverLoaded = function (img) { if (img.parentNode) img.parentNode.classList.add("loaded"); };
+
   // Cover did not load: try once more after a second, then show the plain title/author cover.
   window.coverFailed = function (img) {
     if (!img.getAttribute("data-retried")) {
@@ -118,7 +121,7 @@
     catch (e) { return new TextDecoder("windows-1252").decode(buf); }
   }
 
-  fetch("books.csv", { cache: "no-cache" })
+  fetch("books.csv?v=20270101l")
     .then(function (r) { if (!r.ok) throw new Error("books.csv not found (" + r.status + ")."); return r.arrayBuffer(); })
     .then(decode)
     .then(function (text) {

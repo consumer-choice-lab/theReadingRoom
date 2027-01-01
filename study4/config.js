@@ -48,18 +48,18 @@ window.STORE_CONFIG = {
 
   // true = Phase 2 opens with a checkout page where participants press a button to pay.
   // false = Phase 2 opens on the books, with the payment shown as already made (as in Study 3).
-  checkoutStep: true,
+  checkoutStep: false,
 
   // Shipment mistake: one of each participant's chosen books (picked at random, fixed per participant ID) is
   // replaced by the books.csv row with role "unwanted", charged at the price of the book it replaces.
-  // The checkout page still lists the books they ordered. false = off; &swap=0 in the address turns it off for one person.
+  // false = off; &swap=0 in the address turns it off for one person.
   unwantedSwap: true,
 
   // Order of the chosen books in Phase 2: "random" (seeded by participant ID) or "basket" (order added in Phase 1).
   readerOrder: "random",
 
   readerIntro:
-    "<p class=\"steps-h\">Here are the books you chose. For <strong>each</strong> book:</p>" +
+    "<p class=\"steps-h\">Here are the books in your order. For <strong>each</strong> book:</p>" +
     "<ol class=\"steps\">" +
     "<li><strong>Click the book</strong> in the row below (books still to do are marked <span class=\"badge todo\">Decide</span>).</li>" +
     "<li><strong>Read</strong> its description.</li>" +

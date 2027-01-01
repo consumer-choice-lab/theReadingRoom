@@ -87,8 +87,8 @@ window.startApp = function () {
   // Uses the cover image if books.csv gives one; falls back to the typographic cover if it fails to load.
   // eager = first screen of the grid: load straight away; the rest start straight after, before the participant scrolls.
   function cover(b, big, eager) {
-    var img = b.cover ? '<img src="' + esc(b.cover) + '" alt="" width="320" height="480" decoding="sync" ' +
-      (eager ? 'loading="eager" fetchpriority="high"' : 'loading="eager" fetchpriority="low"') + ' onerror="coverFailed(this)">' : "";
+    var img = b.cover ? '<img src="' + esc(b.cover) + '" alt="" width="320" height="480" decoding="async" ' +
+      (eager ? 'loading="eager" fetchpriority="high"' : 'loading="eager" fetchpriority="low"') + ' onload="coverLoaded(this)" onerror="coverFailed(this)">' : "";
     return '<div class="cover' + (big ? " big" : "") + (img ? " has-img" : "") + '" style="background:' + esc(b.colour) + '" aria-hidden="true">' + img +
       '<span class="ct">' + esc(b.title) + '</span><span class="ca">' + esc(b.author) + "</span></div>";
   }
@@ -144,7 +144,17 @@ window.startApp = function () {
       el.onclick = function () { location.hash = "#/book/" + el.getAttribute("data-book"); };
     });
     // Add / remove straight from the grid (logged as GA / GR; the product page logs A / R).
-    function regrid() { var y = window.scrollY; viewGrid(); header(); window.scrollTo(0, y); }
+    function regrid() {
+      var y = window.scrollY, kept = {};
+      // keep the covers already on screen instead of drawing them again after every click
+      app.querySelectorAll(".cover.loaded img").forEach(function (im) { kept[im.getAttribute("src")] = im; });
+      viewGrid(); header();
+      app.querySelectorAll(".cover img").forEach(function (im) {
+        var old = kept[im.getAttribute("src")];
+        if (old && old !== im) { im.parentNode.classList.add("loaded"); im.parentNode.replaceChild(old, im); }
+      });
+      window.scrollTo(0, y);
+    }
     app.querySelectorAll("[data-grid-add]").forEach(function (el) {
       el.onclick = function () { add(el.getAttribute("data-grid-add"), "GA"); regrid(); };
     });

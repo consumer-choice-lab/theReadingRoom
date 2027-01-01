@@ -33,7 +33,7 @@ window.startApp = function () {
 
   // Same cover as the store: image if books.csv gives one, typographic cover otherwise.
   function cover(b) {
-    var img = b.cover ? '<img src="' + esc(b.cover) + '" alt="" onerror="coverFailed(this)">' : "";
+    var img = b.cover ? '<img src="' + esc(b.cover) + '" alt="" onload="coverLoaded(this)" onerror="coverFailed(this)">' : "";
     return '<div class="cover' + (img ? " has-img" : "") + '" style="background:' + esc(b.colour) + '" aria-hidden="true">' + img +
       '<span class="ct">' + esc(b.title) + '</span><span class="ca">' + esc(b.author) + "</span></div>";
   }
