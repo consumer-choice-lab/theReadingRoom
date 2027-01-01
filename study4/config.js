@@ -67,7 +67,7 @@ window.STORE_CONFIG = {
     "<p class=\"steps-h\">Here are the books in your order. For <strong>each</strong> book:</p>" +
     "<ol class=\"steps\">" +
     "<li><strong>Click the book</strong> in the row below (books still to do are marked <span class=\"badge todo\">Decide</span>).</li>" +
-    "<li><strong>Read</strong> its description.</li>" +
+    "<li><strong>Read</strong> its preview.</li>" +
     "<li>Click the green <strong>Keep</strong> or the red <strong>Return</strong> button.</li>" +
     "</ol>" +
     "<p class=\"steps-f\">When every book shows Keep or Return, press <strong>Confirm my order</strong>.</p>",
